@@ -52,6 +52,8 @@ in {
   imports = [
     ../sway            # same session as the laptop, minus greetd and laptop hardware
     ../apps/terminal   # kitty, wezterm, ghostty
+    ./vpnkit.nix
+    ./vpnkit.nix
     nix-index-database.nixosModules.nix-index
   ];
 

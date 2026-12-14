@@ -16,6 +16,9 @@
 
   my.cli.dev.enable = true;
 
+  # Company VPN drops traffic from WSL in mirrored mode -> NAT + wsl-vpnkit (modules/wsl/vpnkit.nix)
+  my.wsl.vpnkit.enable = true;
+
   # In-place upgrade of the original nixos-wsl install: keep the stateVersion it was created with.
   system.stateVersion = "22.05";
 }
