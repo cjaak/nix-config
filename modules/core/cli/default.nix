@@ -7,6 +7,9 @@
     ./fonts
   ];
 
+  # ~/.local/bin on PATH for every shell (fish included): curl|sh installers, pipx, uv tools
+  environment.localBinInPath = true;
+
   environment.systemPackages = with pkgs; [
     btop
     gh

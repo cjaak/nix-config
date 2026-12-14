@@ -87,6 +87,46 @@ in {
     '';
   };
 
+  # WSL's early login races user@<uid>.service ("Result: resources", no journal entry),
+  # leaving the session without systemd --user/dbus; a later restart always works.
+  systemd.services.wsl-user-session-fix = {
+    description = "Restart the user manager if WSL's early login made it fail";
+    after = [ "multi-user.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      unit="user@$(id -u ${username}).service"
+      for _ in $(seq 10); do
+        if systemctl is-failed --quiet "$unit"; then
+          systemctl reset-failed "$unit"
+          systemctl restart "$unit"
+          exit
+        fi
+        systemctl is-active --quiet "$unit" && exit
+        sleep 1
+      done
+    '';
+    path = [ pkgs.coreutils config.systemd.package ];
+  };
+
+  # System-level fish (the one in modules/core/cli/fish); home-manager's fish isn't enabled.
+  programs.fish = {
+    shellAliases = {
+      pbcopy = "${winSys}/clip.exe";
+      pbpaste = "${powershell} -noprofile -command Get-Clipboard";
+      explorer = "/mnt/c/Windows/explorer.exe";
+    };
+    shellAbbrs = {
+      repos = "${winHome}/Repos";
+      docs = "${winHome}/Documents";
+      pics = "${winHome}/Pictures";
+    };
+    # win32yank: clipboard provider nvim picks up automatically
+    interactiveShellInit = ''
+      fish_add_path --append --path ${winHome}/AppData/Local/Microsoft/WinGet/Packages/equalsraf.win32yank_Microsoft.Winget.Source_8wekyb3d8bbwe/
+    '';
+  };
+
   environment.systemPackages = [ startSway clipboardToWin winToClipboard pkgs.wl-clipboard ];
 
   home-manager.users.${username} = {
@@ -95,23 +135,6 @@ in {
     systemd.user.services.win-to-clipboard = {
       Unit.Description = "Sync the Windows clipboard into sway";
       Service.ExecStart = "${winToClipboard}/bin/win-to-clipboard";
-    };
-
-    programs.fish = {
-      shellAliases = {
-        pbcopy = "${winSys}/clip.exe";
-        pbpaste = "${powershell} -noprofile -command Get-Clipboard";
-        explorer = "/mnt/c/Windows/explorer.exe";
-      };
-      shellAbbrs = {
-        repos = "${winHome}/Repos";
-        docs = "${winHome}/Documents";
-        pics = "${winHome}/Pictures";
-      };
-      # win32yank: clipboard provider nvim picks up automatically
-      interactiveShellInit = ''
-        fish_add_path --append ${winHome}/AppData/Local/Microsoft/WinGet/Packages/equalsraf.win32yank_Microsoft.Winget.Source_8wekyb3d8bbwe/
-      '';
     };
   };
 }
